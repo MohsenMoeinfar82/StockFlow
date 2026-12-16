@@ -1,0 +1,121 @@
+@baseUrl = http://localhost:5183
+@orderId = 6
+@limitedProductId = 2
+@customerUsername = demo-customer1
+@customerPassword = ReplaceWithALocalDemoPassword!
+@warehouseUsername = adminmohsen
+
+GET {{baseUrl}}/openapi/v1.json
+
+###
+
+GET {{baseUrl}}/products
+
+###
+
+GET {{baseUrl}}/products/2147483647
+
+###
+
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "{{customerUsername}}",
+  "password": "{{customerPassword}}"
+}
+
+###
+
+# @name customerLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{customerUsername}}",
+  "password": "{{customerPassword}}"
+}
+
+###
+
+# @name warehouseLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{warehouseUsername}}",
+  "password": "{{warehousePassword}}"
+}
+
+###
+
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+###
+
+POST {{baseUrl}}/products
+Authorization: Bearer {{warehouseLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Limited Mouse",
+  "price": 25.50,
+  "initialStock": 1
+}
+
+###
+
+POST {{baseUrl}}/products/{{limitedProductId}}/stock
+Authorization: Bearer {{warehouseLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "delta": 2
+}
+
+###
+
+POST {{baseUrl}}/orders
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 1, "quantity": 2 }
+  ]
+}
+
+###
+
+// Set limitedProductId to the ID of a product with exactly one available unit. Expect 409.
+POST {{baseUrl}}/orders
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 1, "quantity": 1 },
+    { "productId": {{limitedProductId}}, "quantity": 2 }
+  ]
+}
+
+###
+
+GET {{baseUrl}}/orders
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+###
+
+GET {{baseUrl}}/orders/{{orderId}}
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+###
+
+POST {{baseUrl}}/orders/{{orderId}}/confirm
+Authorization: Bearer {{warehouseLogin.response.body.$.accessToken}}
+
+###
+
+POST {{baseUrl}}/orders/{{orderId}}/cancel
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}

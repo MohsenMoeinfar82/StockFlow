@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="StockFlow.Api/StockFlow.Api.csproj" />
+  <Project Path="StockFlow.Domain/StockFlow.Domain.csproj" />
+  <Project Path="StockFlow.Application/StockFlow.Application.csproj" />
+  <Project Path="StockFlow.Infrastructure/StockFlow.Infrastructure.csproj" />
+  <Project Path="StockFlow.Api.Tests/StockFlow.Api.Tests.csproj" />
+  <Project Path="StockFlow/StockFlow.csproj" />
+</Solution>

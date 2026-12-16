@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "StockFlow.Api": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "hotReloadEnabled": false,
+      "applicationUrl": "http://localhost:5183",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
