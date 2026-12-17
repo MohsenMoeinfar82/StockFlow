@@ -8,7 +8,59 @@ The main scenario is a multi-item order with limited inventory. If a single line
 
 StockFlow follows Clean Architecture with four projects. The [architecture walkthrough](ARCHITECTURE.md) traces an order across those projects and shows where the transaction, authorization and HTTP response are handled.
 
-## React web app
+## Run with Docker Compose
+
+Start Docker Desktop in Linux container mode. Run the following PowerShell commands from the repository root, next to [StockFlow.slnx](StockFlow.slnx). The Dockerfiles supply .NET, Node.js and Nginx inside the containers.
+
+### First setup on a machine
+
+Create the named volume, build the SDK stage for migrations and apply the migrations in a temporary container. [Compose](compose.yaml) uses `stockflow-data` as an external volume, so it must exist before starting the services.
+
+```powershell
+docker volume create stockflow-data
+docker build --target build -t stockflow-api-migrations:local -f StockFlow.Api/Dockerfile .
+docker run --rm --mount type=volume,source=stockflow-data,target=/data -e StockFlow__DatabasePath=/data/stockflow.db stockflow-api-migrations:local sh -c 'dotnet tool install dotnet-ef --tool-path /tmp/ef --version 10.0.16 && /tmp/ef/dotnet-ef database update --project /src/StockFlow.Infrastructure --startup-project /src/StockFlow.Api'
+```
+
+Wait for `Done.` before starting the services. The initial migration adds a `Keyboard` with ID `1` on a fresh database.
+
+### Start and verify the app
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Open [StockFlow](http://localhost:18081/) and check that `Keyboard` appears in the catalog. [The product API](http://localhost:18081/api/products) returns the same product as JSON. Nginx serves React on port `18081` on the host and forwards `/api/` requests to the `api` service on port `8080` inside the Compose network.
+
+### Create a warehouse account
+
+Customer accounts can sign up from the app. To create a warehouse account, run these commands in the same PowerShell window. Use a fresh username and a password of at least 12 characters. The password prompt hides input and Compose reads the values from the terminal environment.
+
+```powershell
+$env:StockFlow__Warehouse__Username = Read-Host 'Warehouse username'
+$env:StockFlow__Warehouse__Password = [System.Net.NetworkCredential]::new('', (Read-Host 'Warehouse password' -AsSecureString)).Password
+docker compose up -d --force-recreate api web
+```
+
+The API creates the configured warehouse account on startup and saves it in SQLite. Sign in through the web app with the credentials you entered. For later starts, the stored account is available for sign-in. Keep the password out of tracked files.
+
+### Restart, update and troubleshoot
+
+| Task | Command |
+| --- | --- |
+| Start the existing stack | `docker compose up -d` |
+| Rebuild after a code change | `docker compose up --build -d` |
+| Check service status | `docker compose ps` |
+| Follow API and web logs | `docker compose logs -f api web` |
+| Validate Compose configuration | `docker compose config -q` |
+| Stop and remove the app containers | `docker compose down` |
+
+When a code change adds a migration, run `docker compose down`, rerun the migration image build and migration command above, and then run `docker compose up --build -d`. The external `stockflow-data` volume is kept by `docker compose down`. If logs show `no such table`, check that migrations completed on that volume. [External volumes in Compose](https://docs.docker.com/reference/compose-file/volumes/#external)
+
+To check persistence, place an order and note its ID. Run `docker compose up -d --force-recreate api web`, sign in again and open the same order. SQLite retains the order on `stockflow-data` when the containers are replaced.
+
+## React web app with Vite
 
 [StockFlow.Web](StockFlow.Web) is the browser interface for this API. Guests can browse the live catalog. Customers can sign up, place multi-item orders, view their orders and cancel pending ones. Warehouse staff can create products, adjust stock and confirm or cancel orders.
 
